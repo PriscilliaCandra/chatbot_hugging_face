@@ -2,10 +2,12 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Chatbot AI</title>
+    <title>AI Chatbot</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <style>
+        * { box-sizing: border-box; }
+
         body {
             margin: 0;
             font-family: "Segoe UI", sans-serif;
@@ -14,73 +16,111 @@
             justify-content: center;
             align-items: center;
             height: 100vh;
+            transition: background .3s;
         }
+
+        body.dark { background: #020617; }
 
         .chat-container {
             width: 100%;
             max-width: 420px;
-            height: 90vh;
-            background: white;
+            height: 92vh;
+            background: #ffffff;
             display: flex;
             flex-direction: column;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,.2);
             overflow: hidden;
+            transition: background .3s;
+        }
+
+        body.dark .chat-container {
+            background: #0f172a;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.04);
         }
 
         .chat-header {
             background: #4f46e5;
             color: white;
-            padding: 15px;
-            text-align: center;
+            padding: 14px 16px;
             font-size: 18px;
             font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .actions span {
+            cursor: pointer;
+            margin-left: 10px;
+            font-size: 18px;
         }
 
         .chat-box {
             flex: 1;
-            padding: 15px;
+            padding: 16px;
             overflow-y: auto;
-            background: #f9fafb;
+            background: #f8fafc;
+        }
+
+        body.dark .chat-box {
+            background: #020617;
         }
 
         .message {
-            margin-bottom: 12px;
             max-width: 80%;
             padding: 10px 14px;
-            border-radius: 16px;
-            line-height: 1.4;
+            margin-bottom: 12px;
+            border-radius: 18px;
+            line-height: 1.5;
             font-size: 14px;
+            word-wrap: break-word;
         }
 
         .user {
+            margin-left: auto;
             background: #4f46e5;
             color: white;
-            margin-left: auto;
-            border-bottom-right-radius: 4px;
+            border-bottom-right-radius: 6px;
         }
 
         .bot {
+            margin-right: auto;
             background: #e5e7eb;
             color: #111;
-            margin-right: auto;
-            border-bottom-left-radius: 4px;
+            border-bottom-left-radius: 6px;
+        }
+
+        body.dark .bot {
+            background: #1e293b;
+            color: #e5e7eb;
         }
 
         .chat-input {
             display: flex;
             padding: 10px;
-            border-top: 1px solid #ddd;
+            border-top: 1px solid #e5e7eb;
             background: white;
+        }
+
+        body.dark .chat-input {
+            background: #0f172a;
+            border-color: #1e293b;
         }
 
         .chat-input input {
             flex: 1;
-            padding: 10px;
+            padding: 10px 14px;
             border-radius: 20px;
-            border: 1px solid #ccc;
-            outline: none;
+            border: 1px solid #cbd5f5;
             font-size: 14px;
+            outline: none;
+        }
+
+        body.dark .chat-input input {
+            background: #020617;
+            color: white;
+            border-color: #334155;
         }
 
         .chat-input button {
@@ -97,49 +137,101 @@
         .chat-input button:hover {
             background: #4338ca;
         }
+
+        .toggle {
+            cursor: pointer;
+            font-size: 18px;
+            padding: 6px;
+            border-radius: 50%;
+            transition: 
+                background 0.25s ease,
+                transform 0.2s ease;
+        }
+
+        .toggle:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.15);
+        }
+
+        body.dark .toggle:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
     </style>
 </head>
+
 <body>
 
 <div class="chat-container">
-    <div class="chat-header">AI Chatbot</div>
-
-    <div class="chat-box" id="chatBox">
-        <div class="message bot">Hi, how can I help you today?</div>
+    <div class="chat-header">
+        <span>AI Chatbot</span>
+        <div class="actions">
+            <span onclick="toggleDark()" id="themeIcon" class="toggle">🌙</span>
+            <span onclick="logout()">⎋</span>
+        </div>
     </div>
 
+    <div class="chat-box" id="chatBox"></div>
+
     <div class="chat-input">
-        <input id="userInput" placeholder="Ketik pesan..." onkeypress="handleEnter(event)">
+        <input id="userInput" placeholder="Type message..." onkeypress="handleEnter(event)">
         <button onclick="sendMessage()">➤</button>
     </div>
 </div>
 
 <script>
+    const chatBox = document.getElementById("chatBox");
+    const input = document.getElementById("userInput");
+    const icon = document.getElementById("themeIcon");
+
+    function toggleDark() {
+        document.body.classList.toggle("dark");
+        const isDark = document.body.classList.contains("dark");
+        localStorage.setItem("dark", isDark);
+        icon.textContent = isDark ? "☀️" : "🌙";
+    }
+
+    if (localStorage.getItem("dark") === "true") {
+        document.body.classList.add("dark");
+        icon.textContent = "☀️";
+    }
+
+    async function loadHistory() {
+        const res = await fetch("/history");
+        const data = await res.json();
+
+        data.forEach(msg => {
+            chatBox.innerHTML += `
+                <div class="message ${msg[0]}">
+                    ${msg[1]}
+                </div>
+            `;
+        });
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    loadHistory();
+
     async function sendMessage() {
-        const input = document.getElementById("userInput");
-        const chatBox = document.getElementById("chatBox");
         const text = input.value.trim();
         if (!text) return;
 
-        // User bubble
         chatBox.innerHTML += `<div class="message user">${text}</div>`;
         input.value = "";
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        // Loading bubble
         const loading = document.createElement("div");
         loading.className = "message bot";
         loading.innerText = "Typing...";
         chatBox.appendChild(loading);
-        chatBox.scrollTop = chatBox.scrollHeight;
 
-        const response = await fetch("/chat", {
+        const res = await fetch("/chat", {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({message: text})
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text })
         });
 
-        const data = await response.json();
+        const data = await res.json();
         loading.remove();
 
         chatBox.innerHTML += `<div class="message bot">${data.reply}</div>`;
@@ -147,9 +239,11 @@
     }
 
     function handleEnter(e) {
-        if (e.key === "Enter") {
-            sendMessage();
-        }
+        if (e.key === "Enter") sendMessage();
+    }
+
+    function logout() {
+        window.location.href = "/logout";
     }
 </script>
 
